@@ -3,7 +3,8 @@
  * The form itself (index.html) is hosted on GitHub Pages. Setup steps are in README.md.
  *
  * Keep the Google Sheet private: whoever can open it can read every teacher's contact details.
- * The web app only accepts entries. It never sends saved entries back.
+ * The web app accepts entries and gives out only each course's status and date.
+ * It never sends out names, emails, contact numbers or any other saved detail.
  */
 const PROGRAMMES = [
  {"sr":1,"tab":"1. First Year – Sem I","dept":"B. Tech","prog":"B. Tech General Engineering","year":"First Year","sem":"Sem I","courses":[["261BTFY1101","Engineering Mathematics"],["261BTFY11C02","Advanced Engineering Chemistry"],["261BTFY1103","Fundamentals of Electrical and Electronics Engineering"],["261BTFY11C04","Generative AI"],["261BTFY11C05","Vedic Mathematics(MOOC)"],["261BTFY11P02","Modern Physics"],["261BTFY11P04","Professional Communication"],["261BTFY11P05","Web Development (MOOC)"]]},
@@ -79,9 +80,34 @@ function make_(book, name, head, rows) {
   s.setFrozenRows(1);
 }
 
-/** Opening the web app address in a browser shows this, which confirms the script is running. */
-function doGet() {
-  return ContentService.createTextOutput('The form is connected.');
+/** With ?status=1, gives the status list shown on the form's page. Otherwise confirms the script is running. */
+function doGet(e) {
+  if (!e || !e.parameter || !e.parameter.status) return ContentService.createTextOutput('The form is connected.');
+  const cache = CacheService.getScriptCache();
+  let text = cache.get('status');
+  if (!text) {
+    text = JSON.stringify({ ok: true, courses: status_() });
+    cache.put('status', text, 60); // a change made by hand in the Sheet shows within a minute
+  }
+  return ContentService.createTextOutput(text).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** One item per course: [Sr. No., code, name, status, date]. Paper setters' details must never be added here, because anyone can read it. */
+function status_() {
+  const read = function (name, columns) {
+    const s = book_().getSheetByName(name), n = s.getLastRow() - 1;
+    return n > 0 ? s.getRange(2, 1, n, columns).getValues() : [];
+  };
+  const dates = {};
+  read('All submissions', 12).forEach(function (r) { // the first entry for a course is the one in Combined data
+    const k = [r[4], r[10], r[11]].join('|');
+    if (r[0] && String(r[3]).indexOf('Added') === 0) dates[k] = String(r[1]).split(' ')[0];
+  });
+  return read('Combined data', HEAD.length).filter(function (r) { return r[6] || r[7]; }).map(function (r) {
+    const filled = r.slice(8).filter(String);
+    const state = !filled.length ? 'pending' : filled.every(function (x) { return x === NA; }) ? 'na' : 'submitted';
+    return [Number(r[0]), String(r[6]), String(r[7]), state, state === 'pending' ? '' : dates[[r[0], r[6], r[7]].join('|')] || ''];
+  });
 }
 
 /** Receives an entry from the form. */
@@ -173,5 +199,6 @@ function save_(entry) {
     .concat(fixed, INTERNAL.concat(EXTERNAL).map(function (k) { return v[k]; }), [v.by, DECLARED]);
   log.getRange(1, 1, 1, LOG.length).setValues([LOG]); // also adds new headings to a sheet made by an older version
   log.getRange(n + 1, 1, 1, row.length).setNumberFormat('@').setValues([row]);
+  CacheService.getScriptCache().remove('status');
   return { ok: true, ack: ack, repeat: kept };
 }
