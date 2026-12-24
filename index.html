@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pre-Examination Management Dashboard</title>
+<meta name="claude:search" content="University pre-examination dashboard with a form for internal and external question paper setters. Picking a programme and course fills in the department, year, semester and course code; the teacher adds name, designation, email, contact number, experience and institute, retypes email and number to catch mistakes, and ticks declarations before submitting. Navy blue and off-white administrative portal.">
+<style>
+:root{color-scheme:light dark;
+--navy:#102747;--deep:#0b1d35;
+--bg:light-dark(#f7f6f0,#0b1420);--card:light-dark(#fff,#132033);
+--ink:light-dark(#102747,#eef2f7);--soft:light-dark(#566579,#a9b7c8);
+--line:light-dark(#c9d2dc,#33465e);--fixed:light-dark(#eceff4,#1b2b42);
+--on:light-dark(#102747,#dfe8f4);--onink:light-dark(#fff,#0b1d35);--req:light-dark(#b42318,#ff9a8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding-inline:20px}
+header{background:var(--deep);color:#fff;padding-block:18px}
+header p{margin:0}header .uni{font-size:18px;font-weight:600}header .office{color:#c5d1e0;font-size:15px}
+.title{background:var(--navy);color:#fff;padding-block:26px}
+h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.12;text-wrap:balance}
+main{padding-block:32px 56px}
+h2{font-size:24px;line-height:1.2;margin:0 0 18px}
+h3{font-size:18px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:clamp(16px,3vw,28px)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.tabs button{font:inherit;text-align:left;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;cursor:pointer}
+.tabs b,.tabs span{display:block}.tabs span{font-size:14px;color:var(--soft)}
+.tabs button:hover{border-color:var(--on)}
+.tabs [aria-selected=true]{background:var(--on);border-color:var(--on);color:var(--onink)}
+.tabs [aria-selected=true] span{color:inherit}
+:focus-visible{outline:3px solid light-dark(#5b8bd0,#8db7f2);outline-offset:2px}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.req{color:var(--req)}
+select,input{width:100%;min-height:46px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+input[readonly]{background:var(--fixed)}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
+[hidden]{display:none!important}
+.card+.card{margin-top:18px}
+fieldset{border:0;margin:0;padding:0}legend{float:left;width:100%;font-size:18px;font-weight:600;padding:0;margin-bottom:14px}
+fieldset .row{clear:both;margin-top:0;row-gap:8px}fieldset.card{border:1px solid var(--line);padding:clamp(16px,3vw,28px)}
+.fixed{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:20px 0 0;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.fixed div{background:var(--fixed);padding:10px 14px}.fixed .w2{grid-column:span 2}
+dt{font-size:14px;color:var(--soft)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.warn{color:light-dark(#8a4b00,#ffc46b);font-size:14px;margin:5px 0 0}.warn:empty{display:none}
+.warn button{font:inherit;font-weight:600;color:inherit;background:none;border:1px solid;border-radius:6px;padding:6px 10px;margin-left:6px;cursor:pointer}
+.tick{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start;font-weight:400;font-size:16px;margin:0;padding:12px 0;cursor:pointer}
+.tick input{width:22px;min-height:22px;height:22px;margin:1px 0 0;padding:0;accent-color:var(--on)}
+fieldset .name{grid-column:1/-1;margin-bottom:8px}.name>p{margin:0}.name>p:first-child{font-weight:600}
+.parts{display:grid;grid-template-columns:150px repeat(3,minmax(0,1fr));gap:4px 12px;margin-top:10px}.parts label{font-weight:400;font-size:14px}
+.saved{color:var(--soft)}.saved b{color:var(--ink)}
+@media(max-width:760px){.parts{grid-template-columns:minmax(0,1fr)}}
+#declare{border-top:1px solid var(--line);margin-top:20px;padding-top:20px}
+#declare h3{margin-bottom:6px}
+[aria-invalid=true]{border-color:var(--req);border-width:2px}
+.err{color:var(--req);font-size:14px;line-height:20px;min-height:20px;margin:4px 0 0}
+#formErr:empty,#sendErr:empty{display:none}
+.hint{color:var(--soft);margin:0 0 14px;max-width:70ch}
+.notice{background:var(--fixed);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:0 0 18px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.btn{font:inherit;font-weight:600;min-height:46px;padding:10px 24px;border-radius:8px;border:1px solid var(--on);background:var(--on);color:var(--onink);cursor:pointer}
+.btn.alt{background:none;color:var(--ink)}.btn:disabled{opacity:.55;cursor:default}
+.sum{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);margin:0}
+.sum>*{padding:8px 0;border-top:1px solid var(--line)}
+@media(max-width:760px){.tabs,.row{grid-template-columns:minmax(0,1fr)}.fixed{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><p class="uni">D. Y. Patil Agriculture and Technical University</p><p class="office">Office of the Controller of Examinations</p></div></header>
+<div class="title"><div class="wrap"><h1>Pre-Examination Management Dashboard</h1></div></div>
+<main class="wrap">
+<h2>Theory Question Paper Setting information</h2>
+<p class="notice" id="preview" hidden>This is a preview. The form is not connected to a storage sheet yet, so nothing you enter is saved or sent.</p>
+<form id="form" novalidate>
+<section class="card">
+<h3>Course</h3>
+<div class="tabs" role="tablist" aria-label="Year and semester">
+<button type="button" role="tab" id="tab-1" aria-controls="panel"><b>1. First Year – Sem I</b><span>Course structure + MSE timetable</span></button>
+<button type="button" role="tab" id="tab-2" aria-controls="panel"><b>2. DSY / Second Year – Sem III</b><span>B. Tech programmes and MBA</span></button>
+<button type="button" role="tab" id="tab-3" aria-controls="panel"><b>3. Integrated – Sem I</b><span>Course structure + MSE timetable</span></button>
+</div>
+<div id="panel" role="tabpanel">
+<div class="row" style="margin-top:0">
+<div><label for="programme">Programme <span class="req">*</span></label><select id="programme"></select><p class="err" id="programme-err"></p></div>
+<div id="courseBox"><label for="coursePick">Course <span class="req">*</span></label><select id="coursePick"></select><p class="err" id="coursePick-err"></p></div>
+</div>
+<div id="typed" hidden>
+<p class="hint" style="margin-top:18px">No courses are listed for this programme yet, so please enter the course yourself.</p>
+<div class="row" style="margin-top:0" id="typedFields"></div>
+</div>
+<dl class="fixed" style="margin-top:8px" id="fixed" aria-label="Filled in automatically"></dl>
+</div>
+</section>
+<section class="card">
+<div class="row" style="margin-top:0"><div><label for="who">Details to fill <span class="req">*</span></label>
+<select id="who"><option value="both">Internal and external paper setter</option><option value="na">Not applicable</option></select></div></div>
+</section>
+<fieldset class="card" id="internal"><legend>Internal paper setter</legend><div class="row" id="internalFields"></div></fieldset>
+<fieldset class="card" id="external"><legend>External paper setter</legend><div class="row" id="externalFields"></div></fieldset>
+<p class="err" id="formErr" role="alert"></p>
+<div class="actions"><button class="btn" type="submit">Review details</button></div>
+</form>
+<section class="card" id="review" hidden tabindex="-1" aria-labelledby="reviewTitle">
+<h3 id="reviewTitle">Check the details before you submit</h3>
+<dl class="sum" id="summary"></dl>
+<div id="declare">
+<h3>Declaration</h3>
+<div id="ticks"></div>
+<div class="row" style="margin-top:8px"><div><label for="by">Name of the person submitting <span class="req">*</span></label><input id="by" maxlength="100" autocomplete="off" aria-describedby="by-err"><p class="err" id="by-err"></p></div></div>
+</div>
+<p class="err" id="sendErr" role="alert" style="margin-top:14px"></p>
+<div class="actions"><button class="btn" type="button" id="send">Submit</button><button class="btn alt" type="button" id="edit">Go back and edit</button></div>
+</section>
+<section class="card" id="done" hidden tabindex="-1">
+<h3>Details submitted</h3>
+<p>Acknowledgement number: <b id="ack"></b></p>
+<p id="repeat" hidden>Details for this course had already been submitted, so the examination office will check which entry to use.</p>
+<div class="actions"><button class="btn" type="button" id="again">Fill another course</button></div>
+</section>
+</main>
+<script>
+{
+// Address of the Google Apps Script web app that saves the answers, ending in /exec (see README.md).
+// While it is empty the form is only a preview and saves nothing.
+const SAVE_URL='';
+const save=body=>fetch(SAVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body}).then(r=>r.json());
+// From the workbook: fixed details of each programme and its courses as [code, name].
+const PROGRAMMES=[
+ {"sr":1,"tab":"1. First Year – Sem I","dept":"B. Tech","prog":"B. Tech General Engineering","year":"First Year","sem":"Sem I","courses":[["261BTFY1101","Engineering Mathematics"],["261BTFY11C02","Advanced Engineering Chemistry"],["261BTFY1103","Fundamentals of Electrical and Electronics Engineering"],["261BTFY11C04","Generative AI"],["261BTFY11C05","Vedic Mathematics(MOOC)"],["261BTFY11P02","Modern Physics"],["261BTFY11P04","Professional Communication"],["261BTFY11P05","Web Development (MOOC)"]]},
+ {"sr":2,"tab":"1. First Year – Sem I","dept":"M. Tech","prog":"M. Tech CSE","year":"First Year","sem":"Sem I","courses":[["MTCS001101","Data Structures and Algorithms Analysis"],["MTCS001102","Database Systems: Design and Implementation"],["MTCS001103","Advanced Programming with Python"],["MTCS001104","Block Chain Technology and Applications"],["MTCS001105","Research Methodology & Publication Ethics"]]},
+ {"sr":3,"tab":"1. First Year – Sem I","dept":"M. Tech","prog":"M. Tech AIML","year":"First Year","sem":"Sem I","courses":[["MTCS001101","Data Structures and Algorithms Analysis"],["MTCS001102","Database Systems: Design and Implementation"],["MTCS001103","Advanced Programming with Python"],["MTCS001104","Block Chain Technology and Applications"],["MTCS001105","Research Methodology & Ethics"]]},
+ {"sr":4,"tab":"1. First Year – Sem I","dept":"M. Tech","prog":"M. Tech DS","year":"First Year","sem":"Sem I","courses":[]},
+ {"sr":5,"tab":"1. First Year – Sem I","dept":"M. Tech","prog":"M. Tech ENTC","year":"First Year","sem":"Sem I","courses":[["MTETC011101","Engineering Linear Algebra"],["MTETC011102","Embedded System Design"],["MTETC011103","Digital Image & Video Processing"],["MTETC011104A","Program Elective-I (SWAYAM/NPTEL)"],["MTETC011105","Research Methodology and IPR"],["MTETC011106","Seminar-I"]]},
+ {"sr":6,"tab":"1. First Year – Sem I","dept":"M. Tech","prog":"M. Tech Civil","year":"First Year","sem":"Sem I","courses":[["261MTCV1101","Construction Project Management"],["261MTCV1102","Construction Equipment"],["261MTCV1103","Construction Practice"],["261MTCV1104","Program Elective-I (Swayam/NPTEL)"],["261MTCV1105","Research Methodology and IPR"],["261MTCV1106","Seminar - I"]]},
+ {"sr":7,"tab":"1. First Year – Sem I","dept":"B. Tech","prog":"B. Tech Agri","year":"First Year","sem":"Sem I","courses":[["26AE021101","Engineering Mathematics"],["26AE021102","Engineering Physics and Mechanics"],["26AE021103","Introduction to Agricultural Engineering"],["26AE021104","Crop Production Technologies"],["26AE021105","Environmental Science and Disaster Management"],["26AE021106","Communication Skill and Personality Development"]]},
+ {"sr":8,"tab":"1. First Year – Sem I","dept":"M. Tech","prog":"M. Tech Agri","year":"First Year","sem":"Sem I","courses":[]},
+ {"sr":9,"tab":"1. First Year – Sem I","dept":"B. Tech","prog":"B. Tech Food","year":"First Year","sem":"Sem I","courses":[["261BTFT1101","Applied Chemistry"],["261BTFT1102","Basic Mathematics"],["261BTFT1103","Engineering Drawing and Graphics"],["261BTFT1104","Engineering Physics"],["261BTFT1105","Python Programming"]]},
+ {"sr":10,"tab":"1. First Year – Sem I","dept":"B. Tech","prog":"B. Tech Dairy Technology","year":"First Year","sem":"Sem I","courses":[["261BTDT1101","Applied Chemistry"],["261BTDT1102","Basic Mathematics"],["261BTDT1103","Engineering Drawing and Graphics"],["261BTDT1104","Engineering Physics"],["261BTDT1105","Python Programming"]]},
+ {"sr":11,"tab":"1. First Year – Sem I","dept":"Food","prog":"M. Tech Food","year":"First Year","sem":"Sem I","courses":[["261MTFT1101","Advances in Analytical Techniques"],["261MTFT1102","Advanced Food Chemistry"],["261MTFT1103","Modern Food Microbiology"],["261MTFT1104","Emerging Technology in Food Processing"],["261MTFT1105","Elective-I"]]},
+ {"sr":12,"tab":"1. First Year – Sem I","dept":"Food","prog":"M.Sc. Food","year":"First Year","sem":"Sem I","courses":[["261FST1101","Food Chemistry"],["261FST1102","Food Microbiology"],["261FST1103A","Modern Food Processing & Preservation"],["261FST1104","Elective-I"],["261FST1107","Research Methodology"]]},
+ {"sr":13,"tab":"1. First Year – Sem I","dept":"Computer Application","prog":"B.Sc. DS","year":"First Year","sem":"Sem I","courses":[["261BSCDS1101","Mathematics for Data Science"],["261BSCDS1102","Web Development"],["261BSCDS1103","Operating System"],["261BSCDS1104","Problem Solving using C"],["261BSCDS1107","Liberal Learning-Part I"],["261BSCDS1108","Communication Skill"]]},
+ {"sr":14,"tab":"1. First Year – Sem I","dept":"Interdisciplinary","prog":"M.Sc. Data Science","year":"First Year","sem":"Sem I","courses":[]},
+ {"sr":15,"tab":"1. First Year – Sem I","dept":"Computer Application","prog":"BCA","year":"First Year","sem":"Sem I","courses":[["261BCA1101","Mathematics Foundations"],["261BCA1102","Problem Solving using C Programming"],["261BCA1103","Web Technology"],["261BCA1104","Computer Architecture"],["261BCA1105","Communication Skill"],["261BCA1108","Liberal Learning-Part I"]]},
+ {"sr":16,"tab":"1. First Year – Sem I","dept":"Computer Application","prog":"MCA","year":"First Year","sem":"Sem I","courses":[["261MCA1101","Advanced Database Management System"],["261MCA1102","Probability and Statistics"],["261MCA1103","Operating Systems and Computer Architecture"],["261MCA1104","Data Structures and Algorithms"],["261MCA1105","Design Thinking and Innovation"]]},
+ {"sr":17,"tab":"1. First Year – Sem I","dept":"Chemistry","prog":"M.Sc. Chemistry","year":"First Year","sem":"Sem I","courses":[["262CH1101","Fundamentals of Organic Chemistry"],["262CH1102","Fundamentals of Analytical Chemistry"],["262CH1103A","Fundamentals of Inorganic Chemistry"],["262CH1104","Research Methodology"],["262CH1105","Elective-I (Food Ingredients and Additives)"]]},
+ {"sr":18,"tab":"1. First Year – Sem I","dept":"Management","prog":"BBA","year":"First Year","sem":"Sem I","courses":[["261BBA1101","Principles of Management"],["261BBA1102","Accounting for Managers"],["261BBA1103","Business Economics"],["261BBA1104","Organization Behavior"],["261BBA1105","Business Communication"],["261BBA1106","Environmental Science and Sustainability"],["261BBA1107","Personality Development and Soft Skills"]]},
+ {"sr":19,"tab":"1. First Year – Sem I","dept":"Management","prog":"Integrated MBA (BBA+MBA)","year":"First Year","sem":"Sem I","courses":[]},
+ {"sr":20,"tab":"1. First Year – Sem I","dept":"Management","prog":"MBA","year":"First Year","sem":"Sem I","courses":[["261MBA1101","Principles of Management and Organisational Behaviour"],["261MBA1102","Accounting for Managers"],["261MBA1103","Managerial Economics"],["261MBA1104","Business Law & Ethics"],["261MBA1105","IT for Managers"],["261MBA1106","Introduction to Business Analytics"],["261MBA1107","Business Communication"],["261MBA1108","Community Engagement & Social Responsibility"]]},
+ {"sr":21,"tab":"1. First Year – Sem I","dept":"Management","prog":"MBA-ABM","year":"First Year","sem":"Sem I","courses":[["261MABM1101","Principles of Management & Organization Behaviour"],["261MABM1102","Accounting for Managers"],["261MABM1103","Managerial Economics"],["261MABM1104","Business Law & Ethics"],["261MABM1105","IT for Managers"],["261MABM1106","Agribusiness Environment and Policy"],["261MABM1107","Business Communication"]]},
+ {"sr":22,"tab":"1. First Year – Sem I","dept":"Management","prog":"MBA-Pharma","year":"First Year","sem":"Sem I","courses":[["261MPHM1101","Principles of Management and Organization Behaviour"],["261MPHM1102","Accounting for Managers"],["261MPHM1103","Managerial Economics"],["261MPHM1104","Business Law & Ethics"],["261MPHM1105","IT for Managers"],["261MPHM1106","Pharma Business Environment"],["261MPHM1107","Business Communication"]]},
+ {"sr":23,"tab":"1. First Year – Sem I","dept":"Law","prog":"BA LLB","year":"First Year","sem":"Sem I","courses":[["261BALLB1101","Law of Contract - I (General Principles of Contract)"],["261BALLB1102","History I - Indian History"],["261BALLB1103","Political Science I - Basic Concepts of Political Science"],["261BALLB1104","Economics I - General Principles of Economics"],["261BALLB1105","English Paper I: Law and Language"],["261BALLB1106A","Foreign Language-I German"]]},
+ {"sr":24,"tab":"1. First Year – Sem I","dept":"Law","prog":"LLB","year":"First Year","sem":"Sem I","courses":[["261LLB1101","Law of Contract - I (General Principles of Contract)"],["261LLB1102","Law of Torts (Motor Vehicles Act & Consumer Protection Act, 1986)"],["261LLB1103","Environmental Laws"],["261LLB1104","Property Law"],["261LLB1105A","Law of Equity and Trust"],["261BALLB1106A","Foreign Language-I German"]]},
+ {"sr":28,"tab":"2. DSY / Second Year – Sem III","dept":"B. Tech","prog":"B. Tech CSE","year":"Second Year (DSY – Direct Second Year)","sem":"Sem III","courses":[["BTCSE032301","Data Structures"],["BTCSE032302","Design and Analysis of Algorithms"],["BTCSE032303","Object Oriented Programming using C++"],["BTCSE032304","Software Quality Assurance and Testing"],["BTCSE032305","Automata Theory"]]},
+ {"sr":29,"tab":"2. DSY / Second Year – Sem III","dept":"B. Tech","prog":"B. Tech AIML","year":"Second Year (DSY – Direct Second Year)","sem":"Sem III","courses":[["BTAIML032301","Applied Statistics"],["BTAIML032302","Data Structure"],["BTAIML032303","Object Oriented Programming using C++"],["BTAIML032304","Introduction To Artificial Intelligence"],["BTAIML032305","Relational DataBase Management System"]]},
+ {"sr":30,"tab":"2. DSY / Second Year – Sem III","dept":"B. Tech","prog":"B. Tech DS","year":"Second Year (DSY – Direct Second Year)","sem":"Sem III","courses":[["BTDS032301","Applied Statistics"],["BTDS032302","Data Structure"],["BTDS032303","Object Oriented Programming using C++"],["BTDS032304","Introduction to Data Science"],["BTDS032305","Relational Database Management System"]]},
+ {"sr":31,"tab":"2. DSY / Second Year – Sem III","dept":"B. Tech","prog":"B. Tech ENTC","year":"Second Year (DSY – Direct Second Year)","sem":"Sem III","courses":[["BTETC012301","Applied Mathematics"],["BTETC012302","Network Analysis"],["BTETC012303","Measurement & Instrumentation"],["BTETC012304","Analog Electronics Circuit - I"],["BTETC012305","Digital System Design"],["BTETC012306","Environmental Studies"]]},
+ {"sr":32,"tab":"2. DSY / Second Year – Sem III","dept":"B. Tech","prog":"B. Tech Mechanical","year":"Second Year (DSY – Direct Second Year)","sem":"Sem III","courses":[["BTME02301","Applied Mathematics III"],["BTME02302","Fluid Mechanics and Machineries"],["BTME02303","Kinematics of Mechanism and Machines"],["BTME02304","Manufacturing Processes & Technology"],["BTME02305","Industrial Management"],["BTME02306","Positive Attitude & Behaviour"]]},
+ {"sr":33,"tab":"2. DSY / Second Year – Sem III","dept":"B. Tech","prog":"B. Tech Civil","year":"Second Year (DSY – Direct Second Year)","sem":"Sem III","courses":[["261BTCV2301","Mathematics for Civil Engineering"],["261BTCV2302","Engineering Surveying"],["261BTCV2303","Building Material and Construction Technology"],["261BTCV2304","Structural Mechanics"],["261BTCV2305","Project Management"],["261BTCV2309","Human Resource Management"]]},
+ {"sr":34,"tab":"2. DSY / Second Year – Sem III","dept":"B. Tech","prog":"B. Tech Agri","year":"Second Year (DSY – Direct Second Year)","sem":"Sem III","courses":[["AE012301","Engineering Mathematics-III (TH)"],["AE012302","Thermodynamics Refrigeration and Air Conditioning (TH)"],["AE012303","Machine Design (TH)"],["AE012304","Engineering Properties of Agricultural Produce (TH)"],["AE012305","Irrigation Engineering (TH)"],["AE012306","Soil Mechanics (TH)"],["AE012307","Building Construction and Cost Estimation (TH)"],["AE012308","Electrical Machines and Power Utilization (TH)"],["AE012309","Communication Skills and Personality Development (TH)"]]},
+ {"sr":35,"tab":"2. DSY / Second Year – Sem III","dept":"B. Tech","prog":"B. Tech Food","year":"Second Year (DSY – Direct Second Year)","sem":"Sem III","courses":[["BTFT022301","Food Biochemistry"],["BTFT022302","Fruits and Vegetable Processing"],["BTFT022303","Food Additives and Preservatives"],["BTFT022304","Processing of Milk and Milk Products"],["BTFT022305","Heat and Mass Transfer"]]},
+ {"sr":36,"tab":"2. DSY / Second Year – Sem III","dept":"Management","prog":"MBA","year":"Second Year","sem":"Sem III","courses":[["MBA012301","Strategic Management"],["MBA012302","International Business Management"]]},
+ {"sr":37,"tab":"2. DSY / Second Year – Sem III","dept":"B. Tech","prog":"B. Tech Bioinformatics","year":"Second Year","sem":"Sem III","courses":[["BTBI002301","Data Structures"]]},
+ {"sr":38,"tab":"3. Integrated – Sem I","dept":"Integrated","prog":"Integrated","year":"First Year","sem":"Sem I","courses":[["26INTFYCS1101","Basic Mathematics"],["26INTFYCS1102","Communication Skills (English)"],["26INTFYCS1103","Basic Science (Physics & Chemistry)"]]}
+];
+const NA='Not applicable',OTHER='Other (type it)';
+const DESIGNATIONS=['Professor','Associate Professor','Assistant Professor','Lecturer','Visiting Faculty','Industry Expert'];
+const YEARS=['Less than 1 year','1 year',...Array.from({length:39},(_,i)=>i+2+' years'),'More than 40 years'];
+// Each statement must be ticked before the form can be submitted.
+const DECLARATIONS=[
+ 'I declare that the information given above is true and correct to the best of my knowledge.',
+ 'I have provided this information in adherence to the instructions of the Office of the Controller of Examinations.',
+ 'I will be responsible for any issue that arises from incorrect or incomplete information given by me.',
+ 'The Head of Department (HoD) and the Exam Co-ordinator are aware of this information, and I have their approval to submit it.'
+];
+
+// Checks: each returns what is wrong, or nothing.
+const checkName=v=>!/^[\p{L}\p{M} .,'’()-]+$/u.test(v)?'Use letters only, without numbers or symbols.':v.replace(/[^\p{L}]/gu,'').length<3?'Enter the full name.':'';
+const checkText=v=>/\p{L}{2}/u.test(v)?'':'Enter the full name in words.';
+const checkMail=v=>/^[a-z0-9_%+-]+(\.[a-z0-9_%+-]+)*@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(v)?'':'Enter a valid email address, such as name@college.edu.';
+const checkPhone=v=>v.length!==10?'Enter 10 digits. This has '+v.length+'.':!/^[6-9]/.test(v)?'A mobile number starts with 6, 7, 8 or 9.':/(\d)\1{6}/.test(v)||v==='9876543210'?'This does not look like a real number.':'';
+// Cleaning, done as soon as a box is left.
+const tidy=v=>v.replace(/\s+/g,' ').trim();
+const tidyName=v=>{v=tidy(v);return v===v.toLowerCase()||v===v.toUpperCase()&&/\p{L}{4}/u.test(v)?v.toLowerCase().replace(/(^|[\s.('’-])\p{L}/gu,c=>c.toUpperCase()):v};
+const tidyPhone=v=>v.replace(/\D/g,'').replace(/^(?:0|91|0091)(?=\d{10}$)/,'');
+const COMMON=['gmail.com','yahoo.com','yahoo.co.in','outlook.com','hotmail.com','rediffmail.com','icloud.com'],REAL=['ymail.com','mail.com','email.com','gmx.com'];
+const apart=(a,b)=>{let r=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const n=[i];for(let j=1;j<=b.length;j++)n[j]=Math.min(n[j-1]+1,r[j]+1,r[j-1]+(a[i-1]!==b[j-1]));r=n}return r[b.length]};
+const betterMail=v=>{const [who,at]=v.split('@');if(!at||COMMON.includes(at)||REAL.includes(at))return '';const m=COMMON.find(c=>apart(at,c)<=2);return m?who+'@'+m:''};
+
+// A name is entered in parts, so that every name is saved in one format: Dr. Ramesh Suresh Patil
+const TITLES=['Dr.','Prof.','Prof. (Dr.)','Mr.','Ms.','Mrs.'];
+const PARTS=[['title','Title'],['first','First name'],['middle','Middle name (if any)'],['last','Surname']];
+const partValue=(f,k)=>k==='title'?$(f.id).value:tidyName($(f.id+'-'+k).value);
+const partProblem=(f,k)=>{
+ const v=partValue(f,k);
+ if(!v)return k==='title'?'Select the title.':k==='first'?'Enter the first name.':k==='last'?'Enter the surname.':'';
+ if(k==='title')return '';
+ if(/^(dr|prof|professor|mr|mrs|ms|miss|shri|smt)[. ]/i.test(v+' '))return 'Choose the title from the list instead.';
+ if(!/^[\p{L}\p{M} '’-]+$/u.test(v))return 'Use letters only, without dots or numbers.';
+ return v.split(' ').some(w=>w.length<2)?'Write it in full, not as an initial.':'';
+};
+
+// list: a dropdown. again: typed twice. name: entered in parts.
+const FIELDS=[
+ {id:'code',group:'typed',label:'Course Code',max:40},
+ {id:'course',group:'typed',label:'Course Name',max:200,check:checkText},
+ {id:'intName',group:'internal',label:'Name of Internal Paper Setter',name:true},
+ {id:'intDesignation',group:'internal',label:'Designation of internal paper setter',list:[...DESIGNATIONS,OTHER]},
+ {id:'intEmail',group:'internal',label:'Email of internal paper setter',type:'email',again:'Type the email again'},
+ {id:'intPhone',group:'internal',label:'Contact no of internal paper setter',type:'tel',again:'Type the contact no again'},
+ {id:'extName',group:'external',label:'Name of External Paper Setter',name:true},
+ {id:'extDesignation',group:'external',label:'Designation of external paper setter',list:[...DESIGNATIONS,OTHER]},
+ {id:'extExperience',group:'external',label:'Teaching Experience (Year)',list:YEARS},
+ {id:'extInstitute',group:'external',label:'Name of Institute',max:200,check:checkText},
+ {id:'extEmail',group:'external',label:'Email',type:'email',again:'Type the email again'},
+ {id:'extPhone',group:'external',label:'Contact no',type:'tel',again:'Type the contact no again'}
+];
+for(const f of FIELDS){
+ if(f.type==='email')Object.assign(f,{max:150,clean:v=>v.replace(/\s/g,'').toLowerCase(),check:checkMail});
+ if(f.type==='tel')Object.assign(f,{max:16,clean:tidyPhone,check:checkPhone});
+ f.clean??=tidy;
+}
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const tabs=[1,2,3].map(n=>$('tab-'+n));
+let tab=1;
+
+const mark=(id,text)=>{$(id+'-err').textContent=text;$(id).setAttribute('aria-invalid',!!text)};
+const valueOf=f=>f.name?PARTS.map(([k])=>partValue(f,k)).filter(Boolean).join(' '):f.list?($(f.id).value===OTHER?tidyName($(f.id+'-other').value):$(f.id).value):f.clean($(f.id).value);
+// Leaving a box by pressing a button: that button runs the checks, and nothing should move under the pointer.
+const toButton=e=>e.relatedTarget?.matches('.btn');
+const againOf=f=>f.clean($(f.id+'-again').value);
+const problem=f=>{
+ const v=valueOf(f);
+ if(!v)return f.list?($(f.id).value===OTHER?'Type the designation.':'Select an option.'):'Fill this in.';
+ if(f.list)return $(f.id).value===OTHER?checkText(v)&&'Type the designation in words.':'';
+ const twin=f.again&&f.group==='external'&&FIELDS.find(x=>x.id===f.id.replace('ext','int'));
+ return f.check?.(v)||(twin&&v.toLowerCase()===valueOf(twin).toLowerCase()?'This is the same as the internal paper setter. Enter the external paper setter’s own.':'');
+};
+const againProblem=f=>!againOf(f)?'Type it again to confirm.':againOf(f)!==valueOf(f)?'The two entries do not match. Check both.':'';
+const warn=f=>{
+ const w=$(f.id+'-warn');if(!w)return;w.replaceChildren();const v=valueOf(f);if(!v||problem(f))return;
+ const m=f.type==='email'&&betterMail(v);
+ if(m)w.append('Did you mean '+m+'?',el('button',{type:'button',textContent:'Yes, correct it',onclick:()=>{$(f.id).value=m;w.replaceChildren();if(againOf(f))mark(f.id+'-again',againProblem(f))}}));
+};
+
+for(const f of FIELDS){
+ const box=$(f.group==='typed'?'typedFields':f.group+'Fields');
+ const label=(id,text)=>el('label',{htmlFor:id},text+' ',el('span',{className:'req'},'*')),err=id=>el('p',{className:'err',id:id+'-err'});
+ if(f.name){
+  const saved=el('b',{},'–'),show=()=>saved.textContent=valueOf(f)||'–',parts=el('div',{className:'parts'});
+  for(const [k,text] of PARTS){
+   const id=k==='title'?f.id:f.id+'-'+k;
+   const c=k==='title'?el('select',{id},new Option('Select',''),...TITLES.map(x=>new Option(x,x))):el('input',{id,maxLength:40,autocomplete:'off',spellcheck:false});
+   c.oninput=()=>{show();if($(id+'-err').textContent)mark(id,'')};
+   if(k!=='title')c.onblur=e=>{if(toButton(e))return;c.value=tidyName(c.value);if(c.value)mark(id,partProblem(f,k))};
+   parts.append(el('div',{},el('label',{htmlFor:id},text+' ',...(k==='middle'?[]:[el('span',{className:'req'},'*')])),c,err(id)));
+  }
+  f.show=show;
+  const box2=el('div',{className:'name'},el('p',{id:f.id+'-label'},f.label),el('p',{className:'saved'},'Write the name in full, as in official records. Example: Dr. Ramesh Suresh Patil'),parts,el('p',{className:'saved'},'Will be saved as: ',saved));
+  box2.setAttribute('role','group');box2.setAttribute('aria-labelledby',f.id+'-label');box.append(box2);
+  for(const [k] of PARTS){const id=k==='title'?f.id:f.id+'-'+k;box2.querySelector('#'+id).setAttribute('aria-describedby',id+'-err')}
+  continue;
+ }
+ if(f.list){
+  const s=el('select',{id:f.id},new Option('Select',''),...f.list.map(x=>new Option(x,x)));
+  const other=el('input',{id:f.id+'-other',maxLength:100,hidden:true,placeholder:'Type the designation',style:'margin-top:8px'});
+  other.setAttribute('aria-label',f.label+', other');
+  s.onchange=()=>{other.hidden=s.value!==OTHER;mark(f.id,'')};
+  other.onblur=e=>{if(toButton(e))return;other.value=tidyName(other.value);if(other.value)mark(f.id,problem(f))};
+  box.append(el('div',{},label(f.id,f.label),s,other,err(f.id)));
+ }else{
+  const make=(id,text)=>{
+   const i=el('input',{id,type:f.type||'text',maxLength:f.max,autocomplete:'off',spellcheck:false});
+   if(f.type==='tel')i.inputMode='numeric';
+   i.oninput=()=>{if($(id+'-err').textContent)mark(id,'')};
+   box.append(el('div',{style:id===f.id&&f.again?'grid-column-start:1':f.id==='extInstitute'?'grid-column:1/-1':''},label(id,text),i,err(id)));i.setAttribute('aria-describedby',id+'-err');return i;
+  };
+  const i=make(f.id,f.label);
+  i.after(el('p',{className:'warn',id:f.id+'-warn'}));
+  i.onblur=e=>{if(toButton(e))return;i.value=f.clean(i.value);if(i.value)mark(f.id,problem(f));warn(f);if(f.again&&againOf(f))mark(f.id+'-again',againProblem(f))};
+  if(f.again){
+   const a=make(f.id+'-again',f.again);
+   a.onblur=e=>{if(toButton(e))return;a.value=f.clean(a.value);if(a.value)mark(a.id,againProblem(f))};
+   a.onpaste=a.ondrop=e=>{e.preventDefault();mark(a.id,'Please type it instead of pasting, so mistakes are caught.')};
+  }
+ }
+ $(f.id).setAttribute('aria-describedby',f.id+'-err');
+}
+DECLARATIONS.forEach((t,i)=>$('ticks').append(el('label',{className:'tick'},el('input',{type:'checkbox',id:'tick-'+i}),el('span',{},t))));
+$('by').onblur=e=>{if(toButton(e))return;$('by').value=tidyName($('by').value);if($('by').value)mark('by',checkName($('by').value))};
+const programme=()=>PROGRAMMES.find(p=>String(p.sr)===$('programme').value);
+const course=()=>{const p=programme();if(!p)return ['',''];if(!p.courses.length)return FIELDS.slice(0,2).map(valueOf);return p.courses[$('coursePick').value]||['','']};
+const active=()=>{const p=programme();return FIELDS.filter(f=>f.group==='typed'?p&&!p.courses.length:$('who').value==='both')};
+
+const drawFixed=()=>{
+ const p=programme(),[code,name]=course();
+ $('fixed').replaceChildren(...[['Sr. No.',p?.sr],['Department',p?.dept],['Year',p?.year],['Semester',p?.sem],['Course Code',code],['Course Name',name,1]]
+  .map(([k,v,wide],i)=>el('div',{className:wide||i===4?'w2':''},el('dt',{},k),el('dd',{},String(v||'–')))));
+};
+const drawCourses=()=>{
+ const p=programme(),s=$('coursePick'),list=p?.courses||[],typed=!!p&&!list.length;
+ s.replaceChildren(...(list.length===1?[]:[new Option(p?'Select course':'Select the programme first','')]),...list.map(([c,n],i)=>new Option(c+' – '+n,i)));
+ s.disabled=!p;$('courseBox').hidden=typed;$('typed').hidden=!typed;
+ drawFixed();
+};
+const showTab=n=>{
+ tab=n;
+ tabs.forEach((b,i)=>{b.setAttribute('aria-selected',i+1===n);b.tabIndex=i+1===n?0:-1});
+ $('panel').setAttribute('aria-labelledby','tab-'+n);
+ const list=PROGRAMMES.filter(p=>p.tab.startsWith(n+'.'));
+ $('programme').replaceChildren(...(list.length>1?[new Option('Select programme','')]:[]),...list.map(p=>new Option(p.prog,p.sr)));
+ mark('programme','');mark('coursePick','');drawCourses();
+};
+const drawWho=()=>{$('internal').hidden=$('external').hidden=$('who').value==='na'};
+const view=id=>{for(const x of ['form','review','done'])$(x).hidden=x!==id;if(id!=='form')$(id).focus();scrollTo(0,0)};
+
+tabs.forEach((b,i)=>{
+ b.onclick=()=>{if(tab!==i+1)showTab(i+1)};
+ b.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:2}[e.key];if(!d)return;e.preventDefault();const n=tabs[(i+d)%3];n.focus();n.click()};
+});
+$('programme').onchange=()=>{for(const f of FIELDS.slice(0,2)){$(f.id).value='';mark(f.id,'')}mark('programme','');mark('coursePick','');drawCourses()};
+$('coursePick').onchange=()=>{mark('coursePick','');drawFixed()};
+$('typedFields').addEventListener('input',drawFixed);
+$('who').onchange=drawWho;
+
+const validate=()=>{
+ const bad=[],put=(id,t)=>{mark(id,t);if(t)bad.push(id)};
+ const p=programme();
+ put('programme',p?'':'Select the programme.');
+ put('coursePick',!p||!p.courses.length||course()[0]?'':'Select the course.');
+ for(const f of active()){
+  if(f.name){for(const [k] of PARTS)put(k==='title'?f.id:f.id+'-'+k,partProblem(f,k));continue}
+  if(!f.list)$(f.id).value=valueOf(f);put(f.id,problem(f));if(f.again)put(f.id+'-again',againProblem(f));warn(f)}
+ $('formErr').textContent=bad.length?bad.length+(bad.length===1?' field needs':' fields need')+' attention.':'';
+ if(bad.length)$(bad[0]).focus();
+ return !bad.length;
+};
+$('form').onsubmit=e=>{
+ e.preventDefault();if(!validate())return;
+ const p=programme(),[code,name]=course();
+ const rows=[['Programme',p.prog],['Department',p.dept],['Year',p.year],['Semester',p.sem],['Course Code',code],['Course Name',name],
+  ...($('who').value==='na'?[['Internal and external paper setter',NA]]:active().filter(f=>f.group!=='typed').map(f=>[
+   f.group==='external'&&!/external/i.test(f.label)?f.label+' (external)':f.label,f.type==='tel'?valueOf(f).replace(/^\d{5}/,'$& '):valueOf(f)]))];
+ $('summary').replaceChildren(...rows.flatMap(([k,v])=>[el('dt',{},k),el('dd',{},v)]));
+ // Ticks start empty each time, because they apply to exactly what is shown.
+ DECLARATIONS.forEach((_,i)=>$('tick-'+i).checked=false);
+ mark('by','');$('sendErr').textContent='';view('review');
+};
+$('edit').onclick=()=>view('form');
+$('send').onclick=async()=>{
+ const by=tidyName($('by').value),open=DECLARATIONS.findIndex((_,i)=>!$('tick-'+i).checked);
+ mark('by',by?checkName(by):'Enter your name.');
+ if(open>=0){$('sendErr').textContent='Please read and tick every declaration before you submit.';$('tick-'+open).focus();return}
+ if($('by-err').textContent){$('sendErr').textContent='';$('by').focus();return}
+ if(!SAVE_URL){$('sendErr').textContent='Not submitted. This is a preview, and the form is not connected to a storage sheet yet.';return}
+ const b=$('send'),[code,name]=course();
+ const data={sr:programme().sr,who:$('who').value,code,course:name,by,declared:true};
+ for(const f of active())if(f.group!=='typed')data[f.id]=valueOf(f);
+ b.disabled=$('edit').disabled=true;b.textContent='Submitting…';$('sendErr').textContent='';
+ try{
+  const r=await save(JSON.stringify(data));
+  if(r.ok){$('ack').textContent=r.ack;$('repeat').hidden=!r.repeat;view('done')}
+  else $('sendErr').textContent='Not submitted. '+r.error;
+ }catch{$('sendErr').textContent='No confirmation was received. Check your internet connection and submit again.'}
+ b.disabled=$('edit').disabled=false;b.textContent='Submit';
+};
+$('again').onclick=()=>{ // keeps the paper setters' details, since one teacher may take several courses
+ $('programme').onchange();view('form');
+};
+
+// Keeps what was typed when the page itself is updated.
+const ids=()=>['programme','coursePick','who','by',...FIELDS.flatMap(f=>f.name?[f.id,f.id+'-first',f.id+'-middle',f.id+'-last']:f.list?[f.id,f.id+'-other']:f.again?[f.id,f.id+'-again']:[f.id])];
+const start=d=>{
+ showTab([1,2,3].includes(d?.tab)?d.tab:1);
+ if(d?.v)for(const i of ids()){const e=$(i);if(!(i in d.v))continue;e.value=d.v[i];if(e.selectedIndex===-1)e.selectedIndex=0;
+  if(i==='programme')drawCourses();else if(i.endsWith('-other'))e.hidden=$(i.slice(0,-6)).value!==OTHER}
+ for(const f of FIELDS)f.show?.();
+ drawFixed();drawWho();$('preview').hidden=!!SAVE_URL;
+};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({tab,v:Object.fromEntries(ids().map(i=>[i,$(i).value]))}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
