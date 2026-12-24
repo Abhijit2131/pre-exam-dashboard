@@ -11,7 +11,7 @@
 --bg:light-dark(#f7f6f0,#0b1420);--card:light-dark(#fff,#132033);
 --ink:light-dark(#102747,#eef2f7);--soft:light-dark(#566579,#a9b7c8);
 --line:light-dark(#c9d2dc,#33465e);--fixed:light-dark(#eceff4,#1b2b42);
---on:light-dark(#102747,#dfe8f4);--onink:light-dark(#fff,#0b1d35);--req:light-dark(#b42318,#ff9a8f)}
+--on:light-dark(#102747,#dfe8f4);--onink:light-dark(#fff,#0b1d35);--req:light-dark(#b42318,#ff9a8f);--ok:light-dark(#1b6b3a,#7fd6a0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
@@ -51,6 +51,22 @@ fieldset .name{grid-column:1/-1;margin-bottom:8px}.name>p{margin:0}.name>p:first
 .parts{display:grid;grid-template-columns:150px repeat(3,minmax(0,1fr));gap:4px 12px;margin-top:10px}.parts label{font-weight:400;font-size:14px}
 .saved{color:var(--soft)}.saved b{color:var(--ink)}
 @media(max-width:760px){.parts{grid-template-columns:minmax(0,1fr)}}
+#status{margin-top:36px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.tiles div{border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+.tiles b{display:block;font-size:30px;line-height:1.15}.tiles span{color:var(--soft);font-size:15px}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:14px}
+#statusList h4{margin:22px 0 6px;font-size:16px}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
+summary{display:grid;grid-template-columns:minmax(0,1fr) 150px 130px;gap:14px;align-items:center;padding:12px 4px;min-height:44px;cursor:pointer;font-weight:600}
+summary::-webkit-details-marker{display:none}summary>span:first-child::before{content:'+';display:inline-block;width:20px;color:var(--soft)}
+details[open] summary>span:first-child::before{content:'–'}
+summary .count{font-weight:400;font-size:15px;text-align:right}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.course{display:grid;grid-template-columns:130px minmax(0,1fr) 210px;gap:4px 14px;padding:8px 4px 8px 24px;border-top:1px solid var(--line);font-size:15px}
+.course>*{overflow-wrap:anywhere}.course span:first-child{color:var(--soft)}
+.course .st{text-align:right}.st.submitted{color:var(--ok);font-weight:600}.st.pending{color:light-dark(#8a4b00,#ffc46b)}.st.na{color:var(--soft)}
+@media(max-width:760px){.tiles,.filters{grid-template-columns:repeat(2,minmax(0,1fr))}summary{grid-template-columns:minmax(0,1fr) 110px}summary .bar{display:none}.course{grid-template-columns:minmax(0,1fr)}.course .st{text-align:left}}
 #declare{border-top:1px solid var(--line);margin-top:20px;padding-top:20px}
 #declare h3{margin-bottom:6px}
 [aria-invalid=true]{border-color:var(--req);border-width:2px}
@@ -89,6 +105,7 @@ fieldset .name{grid-column:1/-1;margin-bottom:8px}.name>p{margin:0}.name>p:first
 <p class="hint" style="margin-top:18px">No courses are listed for this programme yet, so please enter the course yourself.</p>
 <div class="row" style="margin-top:0" id="typedFields"></div>
 </div>
+<p class="warn" id="already"></p>
 <dl class="fixed" style="margin-top:8px" id="fixed" aria-label="Filled in automatically"></dl>
 </div>
 </section>
@@ -117,6 +134,21 @@ fieldset .name{grid-column:1/-1;margin-bottom:8px}.name>p{margin:0}.name>p:first
 <p>Acknowledgement number: <b id="ack"></b></p>
 <p id="repeat" hidden>Details for this course had already been submitted, so the examination office will check which entry to use.</p>
 <div class="actions"><button class="btn" type="button" id="again">Fill another course</button></div>
+</section>
+<section id="status" aria-labelledby="statusTitle">
+<h2 id="statusTitle">Submission status</h2>
+<div class="card">
+<p class="hint" id="statusNote" role="status">Loading the status…</p>
+<button class="btn alt" type="button" id="statusRetry" hidden>Try again</button>
+<div id="statusBody" hidden>
+<div class="tiles" id="tiles"></div>
+<div class="filters">
+<div><label for="showTab">Year and semester</label><select id="showTab"><option value="">All</option></select></div>
+<div><label for="showState">Status</label><select id="showState"><option value="">All</option><option value="submitted">Submitted</option><option value="pending">Pending</option><option value="na">Not applicable</option></select></div>
+</div>
+<div id="statusList"></div>
+</div>
+</div>
 </section>
 </main>
 <script>
@@ -293,8 +325,14 @@ const programme=()=>PROGRAMMES.find(p=>String(p.sr)===$('programme').value);
 const course=()=>{const p=programme();if(!p)return ['',''];if(!p.courses.length)return FIELDS.slice(0,2).map(valueOf);return p.courses[$('coursePick').value]||['','']};
 const active=()=>{const p=programme();return FIELDS.filter(f=>f.group==='typed'?p&&!p.courses.length:$('who').value==='both')};
 
+const STATES={submitted:'Submitted',pending:'Pending',na:'Not applicable'};
+let status=null; // [Sr. No., code, name, state, date] for each course, once loaded
+const stateOf=(sr,code,name)=>status?.find(c=>c[0]===sr&&c[1]===code&&c[2]===name);
+
 const drawFixed=()=>{
  const p=programme(),[code,name]=course();
+ const had=p&&stateOf(p.sr,code,name);
+ $('already').textContent=had&&had[3]!=='pending'?'Details for this course were already submitted'+(had[4]?' on '+had[4]:'')+'. A new entry will not replace them. It goes to the examination office to check.':'';
  $('fixed').replaceChildren(...[['Sr. No.',p?.sr],['Department',p?.dept],['Year',p?.year],['Semester',p?.sem],['Course Code',code],['Course Name',name,1]]
   .map(([k,v,wide],i)=>el('div',{className:wide||i===4?'w2':''},el('dt',{},k),el('dd',{},String(v||'–')))));
 };
@@ -360,7 +398,7 @@ $('send').onclick=async()=>{
  b.disabled=$('edit').disabled=true;b.textContent='Submitting…';$('sendErr').textContent='';
  try{
   const r=await save(JSON.stringify(data));
-  if(r.ok){$('ack').textContent=r.ack;$('repeat').hidden=!r.repeat;view('done')}
+  if(r.ok){$('ack').textContent=r.ack;loadStatus();$('repeat').hidden=!r.repeat;view('done')}
   else $('sendErr').textContent='Not submitted. '+r.error;
  }catch{$('sendErr').textContent='No confirmation was received. Check your internet connection and submit again.'}
  b.disabled=$('edit').disabled=false;b.textContent='Submit';
@@ -368,6 +406,44 @@ $('send').onclick=async()=>{
 $('again').onclick=()=>{ // keeps the paper setters' details, since one teacher may take several courses
  $('programme').onchange();view('form');
 };
+
+// Submission status: read-only, with no paper setter's details.
+const drawStatus=()=>{
+ const n=k=>status.filter(c=>c[3]===k).length;
+ $('tiles').replaceChildren(...[['Courses',status.length],['Submitted',n('submitted')],['Pending',n('pending')],['Not applicable',n('na')]]
+  .map(([k,v])=>el('div',{},el('b',{},String(v)),el('span',{},k))));
+ const open=new Set([...document.querySelectorAll('#statusList details[open]')].map(d=>d.dataset.sr));
+ const want=$('showState').value,groups=[...new Set(PROGRAMMES.map(p=>p.tab))].filter(t=>!$('showTab').value||t===$('showTab').value);
+ const out=groups.flatMap(t=>{
+  const rows=PROGRAMMES.filter(p=>p.tab===t).flatMap(p=>{
+   const all=status.filter(c=>c[0]===p.sr),list=want?all.filter(c=>c[3]===want):all;
+   if(want&&!list.length)return [];
+   const done=all.filter(c=>c[3]!=='pending').length,bar=el('span',{className:'bar'},el('i',{style:'width:'+(all.length?done/all.length*100:0)+'%'}));
+   const d=el('details',{open:open.has(String(p.sr))},
+    el('summary',{},el('span',{},p.prog),bar,el('span',{className:'count'},all.length?done+' of '+all.length+' done':'No courses yet')),
+    ...(list.length?list.map(([,code,name,state,date])=>el('div',{className:'course'},el('span',{},code),el('span',{},name),el('span',{className:'st '+state},STATES[state]+(date?', '+date:'')))):[el('div',{className:'course'},'No courses are listed for this programme yet.')]));
+   d.dataset.sr=p.sr;return [d];
+  });
+  return rows.length?[el('h4',{},t.replace(/^\d+\. /,'')),...rows]:[];
+ });
+ $('statusList').replaceChildren(...(out.length?out:[el('p',{className:'hint'},'No courses match this choice.')]));
+};
+const loadStatus=async()=>{
+ const note=t=>{$('statusNote').textContent=t};
+ $('statusRetry').hidden=true;
+ if(!SAVE_URL)return note('The status will appear here once the form is connected.');
+ try{
+  const r=await(await fetch(SAVE_URL+'?status=1&t='+Date.now(),{signal:AbortSignal.timeout(30000)})).json();
+  if(!r.ok)throw 0;
+  status=r.courses.filter(c=>STATES[c[3]]);
+  $('statusBody').hidden=false;drawStatus();drawFixed();
+  note('Updated at '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})+'. Select a programme to see its courses. Names and contact details of paper setters are not shown.');
+ }catch{note('The status could not be loaded right now.'+(status?' The list below may be out of date.':''));$('statusRetry').hidden=false}
+};
+$('showTab').append(...[...new Set(PROGRAMMES.map(p=>p.tab))].map(t=>new Option(t.replace(/^\d+\. /,''),t)));
+$('showTab').onchange=$('showState').onchange=drawStatus;
+$('statusRetry').onclick=loadStatus;
+loadStatus();
 
 // Keeps what was typed when the page itself is updated.
 const ids=()=>['programme','coursePick','who','by',...FIELDS.flatMap(f=>f.name?[f.id,f.id+'-first',f.id+'-middle',f.id+'-last']:f.list?[f.id,f.id+'-other']:f.again?[f.id,f.id+'-again']:[f.id])];

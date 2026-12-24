@@ -7,6 +7,8 @@ Form for collecting internal and external question paper setter details, for the
 | `index.html` | The form that teachers open, hosted on GitHub Pages |
 | `Code.gs` | Google Apps Script that saves each answer in a private Google Sheet |
 
+The page also shows a read-only **Submission status** for each course. It gives only the status and date, never a paper setter's name or contact details.
+
 GitHub holds only the form. Answers go straight to the Google Sheet and are never stored in this repository.
 
 ## How it is connected
