@@ -9,17 +9,18 @@ Form for collecting internal and external question paper setter details, for the
 
 GitHub holds only the form. Answers go straight to the Google Sheet and are never stored in this repository.
 
-## Connect the Google Sheet (once)
+## How it is connected
 
-The Sheet **Question Paper Setting - Responses** is already in the examination office's Drive folder, with two tabs: **Combined data** (one row per course) and **All submissions** (every entry received).
+The form is already connected. `SAVE_URL` in `index.html` is the address of the Apps Script web app in the Pre Exam Google account, which saves to the Sheet **Question Paper Setting - Responses**. The Sheet has two tabs: **Combined data** (one row per course) and **All submissions** (every entry received).
 
-1. Open that Sheet and choose **Extensions > Apps Script**.
-2. Replace the code there with `Code.gs` and save.
-3. Choose **Deploy > New deployment > Web app**, with *Execute as: Me* and *Who has access: Anyone*. Allow access when asked.
-4. Copy the web app address ending in `/exec`. Opening it should show "The form is connected."
-5. In `index.html`, find `const SAVE_URL='';` and paste the address between the quotes.
+To connect a different Google Sheet:
 
-To start with a different, empty Google Sheet, do the same there and run `setup` once before step 3.
+1. Create a new Google Sheet and open **Extensions > Apps Script**.
+2. Replace the code there with `Code.gs`, choose `setup` in the toolbar, press **Run** and allow access.
+3. Choose **Deploy > New deployment > Web app**, with *Execute as: Me* and *Who has access: Anyone*.
+4. Put the web app address ending in `/exec` in `SAVE_URL` in `index.html`.
+
+If **Extensions > Apps Script** shows "unable to open the file", open the Sheet in a window signed in to one Google account only.
 
 ## Turn on GitHub Pages (once)
 
@@ -28,7 +29,7 @@ In the repository, open **Settings > Pages**, choose **Deploy from a branch**, t
 ## Later changes
 
 - **Programmes and courses** are listed in both `index.html` and `Code.gs`. Change both.
-- After changing `Code.gs`, paste it into Apps Script again and choose **Deploy > Manage deployments > Edit > New version**. The address stays the same.
+- After changing `Code.gs`, paste it into Apps Script again, keep the `SHEET_ID` line that is there now, and choose **Deploy > Manage deployments > Edit > New version**. The address stays the same.
 
 ## Privacy
 

@@ -123,7 +123,7 @@ fieldset .name{grid-column:1/-1;margin-bottom:8px}.name>p{margin:0}.name>p:first
 {
 // Address of the Google Apps Script web app that saves the answers, ending in /exec (see README.md).
 // While it is empty the form is only a preview and saves nothing.
-const SAVE_URL='';
+const SAVE_URL='https://script.google.com/macros/s/AKfycbzJR06NKQoAqGIxTWlyZFrX7z7E2Ny9D0ojct3RbPJqaGyub6YYlxct3vwg2VRuffxN1g/exec';
 const save=body=>fetch(SAVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body}).then(r=>r.json());
 // From the workbook: fixed details of each programme and its courses as [code, name].
 const PROGRAMMES=[
