@@ -67,6 +67,15 @@ summary .count{font-weight:400;font-size:15px;text-align:right}
 .course>*{overflow-wrap:anywhere}.course span:first-child{color:var(--soft)}
 .course .st{text-align:right}.st.submitted{color:var(--ok);font-weight:600}.st.pending{color:light-dark(#8a4b00,#ffc46b)}.st.na{color:var(--soft)}
 @media(max-width:760px){.tiles,.filters{grid-template-columns:repeat(2,minmax(0,1fr))}summary{grid-template-columns:minmax(0,1fr) 110px}summary .bar{display:none}.course{grid-template-columns:minmax(0,1fr)}.course .st{text-align:left}}
+#statusBody h3{margin:26px 0 10px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+#allTable{width:100%;min-width:860px;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+#allTable th,#allTable td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line)}
+#allTable thead th{background:var(--navy);color:#fff;font-weight:600}
+#allTable .n{text-align:right}#allTable tbody th{font-weight:600}
+#allTable tfoot th,#allTable tfoot td{background:var(--fixed);font-weight:700;border-bottom:0}
+#allTable td:last-child{white-space:nowrap}
+.toggle{margin:0 0 4px}
 #declare{border-top:1px solid var(--line);margin-top:20px;padding-top:20px}
 #declare h3{margin-bottom:6px}
 [aria-invalid=true]{border-color:var(--req);border-width:2px}
@@ -142,10 +151,16 @@ summary .count{font-weight:400;font-size:15px;text-align:right}
 <button class="btn alt" type="button" id="statusRetry" hidden>Try again</button>
 <div id="statusBody" hidden>
 <div class="tiles" id="tiles"></div>
+<h3 id="allTitle">Cumulative status of all programmes</h3>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="allTitle"><table id="allTable">
+<thead><tr><th>Sr. No.</th><th>Programme</th><th>Year and semester</th><th class="n">Courses</th><th class="n">Submitted</th><th class="n">Pending</th><th class="n">Not applicable</th><th>Status</th><th>Last submission</th></tr></thead>
+<tbody></tbody><tfoot></tfoot></table></div>
+<h3>Course-wise status</h3>
 <div class="filters">
 <div><label for="showTab">Year and semester</label><select id="showTab"><option value="">All</option></select></div>
 <div><label for="showState">Status</label><select id="showState"><option value="">All</option><option value="submitted">Submitted</option><option value="pending">Pending</option><option value="na">Not applicable</option></select></div>
 </div>
+<button class="btn alt toggle" type="button" id="openAll">Show all courses</button>
 <div id="statusList"></div>
 </div>
 </div>
@@ -428,6 +443,19 @@ const drawStatus=()=>{
  });
  $('statusList').replaceChildren(...(out.length?out:[el('p',{className:'hint'},'No courses match this choice.')]));
 };
+// One row for every programme, always in full: the filters below it do not change it.
+const drawAll=()=>{
+ const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ const order=d=>{const [day,m,y]=d.split('-');return y*10000+months.indexOf(m)*100+ +day};
+ const cells=list=>{
+  const n=k=>list.filter(c=>c[3]===k).length,left=n('pending');
+  const [text,cls]=!list.length?['No courses yet','na']:!left?['Completed','submitted']:left<list.length?['In progress','pending']:['Not started','pending'];
+  const last=list.map(c=>c[4]).filter(Boolean).sort((a,b)=>order(b)-order(a))[0];
+  return [...[list.length,n('submitted'),left,n('na')].map(v=>el('td',{className:'n'},String(v))),el('td',{},el('span',{className:'st '+cls},text)),el('td',{},last||'–')];
+ };
+ $('allTable').tBodies[0].replaceChildren(...PROGRAMMES.map(p=>el('tr',{},el('td',{},String(p.sr)),el('th',{scope:'row'},p.prog),el('td',{},p.tab.replace(/^\d+\. /,'')),...cells(status.filter(c=>c[0]===p.sr)))));
+ $('allTable').tFoot.replaceChildren(el('tr',{},el('td',{}),el('th',{scope:'row'},'Total'),el('td',{},PROGRAMMES.length+' programmes'),...cells(status)));
+};
 const loadStatus=async()=>{
  const note=t=>{$('statusNote').textContent=t};
  $('statusRetry').hidden=true;
@@ -436,13 +464,18 @@ const loadStatus=async()=>{
   const r=await(await fetch(SAVE_URL+'?status=1&t='+Date.now(),{signal:AbortSignal.timeout(30000)})).json();
   if(!r.ok)throw 0;
   status=r.courses.filter(c=>STATES[c[3]]);
-  $('statusBody').hidden=false;drawStatus();drawFixed();
+  $('statusBody').hidden=false;drawAll();drawStatus();drawFixed();
   note('Updated at '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})+'. Select a programme to see its courses. Names and contact details of paper setters are not shown.');
  }catch{note('The status could not be loaded right now.'+(status?' The list below may be out of date.':''));$('statusRetry').hidden=false}
 };
 $('showTab').append(...[...new Set(PROGRAMMES.map(p=>p.tab))].map(t=>new Option(t.replace(/^\d+\. /,''),t)));
 $('showTab').onchange=$('showState').onchange=drawStatus;
 $('statusRetry').onclick=loadStatus;
+$('openAll').onclick=e=>{
+ const open=e.target.textContent==='Show all courses';
+ for(const d of document.querySelectorAll('#statusList details'))d.open=open;
+ e.target.textContent=open?'Hide all courses':'Show all courses';
+};
 loadStatus();
 
 // Keeps what was typed when the page itself is updated.
